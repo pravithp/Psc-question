@@ -1,0 +1,50 @@
+"""Checks questions.json: format, unique ids, no repeated questions, valid answer index."""
+import json
+import re
+import sys
+
+
+def norm(s):
+    return re.sub(r"[\s\?\.\!\,\:\;\(\)'\"]+", "", s).lower()
+
+
+def main():
+    data = json.load(open("questions.json", encoding="utf-8"))
+    errors = []
+    if not isinstance(data, list) or not data:
+        sys.exit("questions.json must be a non-empty list")
+    ids, texts = {}, {}
+    for pos, q in enumerate(data, 1):
+        tag = f"#{pos} (id {q.get('id')})"
+        for key in ("id", "category", "question", "options", "answer"):
+            if key not in q:
+                errors.append(f"{tag}: missing '{key}'")
+        if errors and errors[-1].startswith(tag):
+            continue
+        if q["id"] in ids:
+            errors.append(f"{tag}: id repeats #{ids[q['id']]}")
+        ids[q["id"]] = pos
+        for key in ("category", "question"):
+            if not isinstance(q[key], str) or not q[key].strip():
+                errors.append(f"{tag}: '{key}' is empty")
+        opts = q["options"]
+        if not isinstance(opts, list) or len(opts) != 4:
+            errors.append(f"{tag}: needs exactly 4 options")
+        else:
+            if any(not isinstance(o, str) or not o.strip() for o in opts):
+                errors.append(f"{tag}: an option is empty")
+            if len({norm(str(o)) for o in opts}) != len(opts):
+                errors.append(f"{tag}: two options are the same")
+        if not isinstance(q["answer"], int) or not (0 <= q["answer"] < len(opts if isinstance(opts, list) else [])):
+            errors.append(f"{tag}: 'answer' must be the index (0-3) of the correct option")
+        key = norm(str(q["question"]))
+        if key in texts:
+            errors.append(f"{tag}: same question as #{texts[key]}")
+        texts[key] = pos
+    if errors:
+        print("\n".join(errors))
+        sys.exit(f"{len(errors)} problem(s) found")
+    print(f"OK: {len(data)} questions")
+
+
+main()
