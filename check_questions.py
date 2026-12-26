@@ -48,3 +48,14 @@ def main():
 
 
 main()
+
+# --- facts.json check ---
+import os as _os
+if _os.path.exists('facts.json'):
+    import json as _j
+    _f=_j.load(open('facts.json',encoding='utf-8'));_ids=set()
+    for _x in _f:
+        assert _x['id'] not in _ids,'duplicate fact id %s'%_x['id'];_ids.add(_x['id'])
+        assert _x['text'].strip() and _x['tag'].strip(),'empty fact %s'%_x['id']
+    assert len({x['text'] for x in _f})==len(_f),'repeated fact'
+    print('OK: %d facts'%len(_f))
