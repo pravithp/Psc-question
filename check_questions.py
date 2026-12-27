@@ -59,3 +59,13 @@ if _os.path.exists('facts.json'):
         assert _x['text'].strip() and _x['tag'].strip(),'empty fact %s'%_x['id']
     assert len({x['text'] for x in _f})==len(_f),'repeated fact'
     print('OK: %d facts'%len(_f))
+
+# --- notes.json check ---
+if _os.path.exists('notes.json'):
+    _n=_j.load(open('notes.json',encoding='utf-8'))
+    assert isinstance(_n,dict) and _n,'notes.json must be a non-empty object'
+    for _k,_v in _n.items():
+        assert isinstance(_v,list) and _v,'notes %s empty'%_k
+        for _s in _v:
+            assert _s['t'].strip() and isinstance(_s['p'],list) and _s['p'] and all(x.strip() for x in _s['p']),'bad section in %s'%_k
+    print('OK: %d note topics'%len(_n))
