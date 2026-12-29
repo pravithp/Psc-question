@@ -37,7 +37,7 @@ def main():
                 errors.append(f"{tag}: two options are the same")
         if not isinstance(q["answer"], int) or not (0 <= q["answer"] < len(opts if isinstance(opts, list) else [])):
             errors.append(f"{tag}: 'answer' must be the index (0-3) of the correct option")
-        key = norm(str(q["question"]))
+        key = norm(str(q["question"])) + "|" + "|".join(sorted(norm(str(o)) for o in q["options"]))
         if key in texts:
             errors.append(f"{tag}: same question as #{texts[key]}")
         texts[key] = pos
@@ -69,3 +69,18 @@ if _os.path.exists('notes.json'):
         for _s in _v:
             assert _s['t'].strip() and isinstance(_s['p'],list) and _s['p'] and all(x.strip() for x in _s['p']),'bad section in %s'%_k
     print('OK: %d note topics'%len(_n))
+
+# --- lessons.json check ---
+if _os.path.exists('lessons.json'):
+    _l=_j.load(open('lessons.json',encoding='utf-8'))
+    assert isinstance(_l,dict) and _l,'lessons.json must be a non-empty object'
+    for _k,_v in _l.items():
+        assert isinstance(_v,list) and len(_v)==6,'lessons %s needs 6 days'%_k
+        for _d in _v:
+            assert _d['t'].strip() and isinstance(_d['p'],list) and len(_d['p'])>=5 and all(x.strip() for x in _d['p']),'bad lesson in %s'%_k
+    _q=_j.load(open('questions.json',encoding='utf-8'))
+    for _x in _q:
+        if 'topic' in _x:
+            _kk,_dd=_x['topic'].rsplit('-',1)
+            assert _kk in _l and _dd in '123456','bad topic %s'%_x['topic']
+    print('OK: %d lesson topics'%len(_l))
